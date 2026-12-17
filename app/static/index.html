@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>دستیار معامله‌گری تلگرام | Trader Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div id="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="user-badge">
+        <div class="avatar" id="user-avatar">📈</div>
+        <div class="user-info">
+          <span class="user-name" id="user-display-name">کاربر تریدر</span>
+          <span class="user-mode">اکانت دمو آزمایشی</span>
+        </div>
+      </div>
+      <div class="balance-badge">
+        <span class="balance-label">موجودی دمو</span>
+        <span class="balance-amount" id="header-balance">$10,000.00</span>
+      </div>
+    </header>
+
+    <!-- Quick Ticker Ribbon -->
+    <section class="ticker-ribbon" id="ticker-ribbon"></section>
+
+    <!-- Main Content Area -->
+    <main class="main-view">
+      <!-- TAB 1: MARKETS -->
+      <section id="tab-markets" class="tab-pane active">
+        <div class="section-title-row">
+          <h3>دیده‌بان بازار (Watchlist)</h3>
+          <button class="btn-refresh" id="btn-refresh-markets">🔄 بروزرسانی</button>
+        </div>
+        <div class="markets-list" id="markets-list"></div>
+      </section>
+
+      <!-- TAB 2: TERMINAL / TRADE -->
+      <section id="tab-trade" class="tab-pane">
+        <div class="trade-box card">
+          <div class="card-header-bar">
+            <div class="symbol-selector-wrap">
+              <select id="trade-symbol-select"></select>
+            </div>
+            <div class="symbol-price-display" id="terminal-current-price">$0.00</div>
+          </div>
+
+          <!-- Mini Chart Canvas -->
+          <div class="chart-container">
+            <div class="chart-label">نمودار نوسان اخیر</div>
+            <svg id="sparkline-svg" viewBox="0 0 300 90" preserveAspectRatio="none"></svg>
+          </div>
+
+          <!-- Signal Box -->
+          <div class="signal-summary-box" id="signal-summary-box">
+            <span class="signal-tag">تحلیل سیگنال:</span>
+            <span class="signal-val" id="signal-overall">در حال تحلیل...</span>
+          </div>
+
+          <div class="order-form">
+            <div class="form-group">
+              <label>حجم معامله (Amount):</label>
+              <div class="input-row">
+                <input type="number" id="order-amount" value="0.1" step="0.01" min="0.001">
+                <span class="unit-label" id="order-unit">BTC</span>
+              </div>
+              <div class="quick-amount-buttons">
+                <button type="button" class="btn-chip" data-amt="0.05">0.05</button>
+                <button type="button" class="btn-chip" data-amt="0.1">0.1</button>
+                <button type="button" class="btn-chip" data-amt="0.5">0.5</button>
+                <button type="button" class="btn-chip" data-amt="1.0">1.0</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>اهرم (Leverage): <strong id="leverage-label">5x</strong></label>
+              <input type="range" id="order-leverage" min="1" max="20" value="5" class="slider">
+            </div>
+
+            <div class="order-cost-preview">
+              <span>مارجین تخمینی:</span>
+              <strong id="order-margin-est">$0.00</strong>
+            </div>
+
+            <div class="action-buttons">
+              <button type="button" class="btn-trade btn-buy" id="btn-order-buy">خرید / لانگ (BUY)</button>
+              <button type="button" class="btn-trade btn-sell" id="btn-order-sell">فروش / شورت (SELL)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PORTFOLIO -->
+      <section id="tab-portfolio" class="tab-pane">
+        <div class="portfolio-card card">
+          <div class="portfolio-metrics">
+            <div class="metric-box">
+              <span class="metric-lbl">کل ارزش دارایی (Equity)</span>
+              <span class="metric-val" id="port-equity">$10,000.00</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-lbl">سود/زیان باز (PnL)</span>
+              <span class="metric-val" id="port-unrealized-pnl">$0.00</span>
+            </div>
+          </div>
+          <div class="portfolio-footer-row">
+            <span>سود تحقق‌یافته کل: <strong id="port-realized-pnl">$0.00</strong></span>
+            <button class="btn-subtle" id="btn-reset-balance">ریست به 10k$</button>
+          </div>
+        </div>
+
+        <div class="section-title-row">
+          <h3>پوزیشن‌های باز</h3>
+        </div>
+        <div id="positions-list" class="positions-list"></div>
+
+        <div class="section-title-row" style="margin-top: 16px;">
+          <h3>تاریخچه معاملات اخیر</h3>
+        </div>
+        <div id="trades-history-list" class="trades-history-list"></div>
+      </section>
+
+      <!-- TAB 4: SIGNALS & ALERTS -->
+      <section id="tab-signals" class="tab-pane">
+        <div class="card">
+          <h3>تنظیم هشدار قیمت جدید</h3>
+          <div class="alert-form">
+            <select id="alert-symbol-select"></select>
+            <select id="alert-condition-select">
+              <option value="ABOVE">عبور به بالا (Above)</option>
+              <option value="BELOW">سقوط به پایین (Below)</option>
+            </select>
+            <input type="number" id="alert-target-price" placeholder="قیمت هدف (Target Price)" step="0.01">
+            <button class="btn-primary" id="btn-create-alert">ثبت هشدار</button>
+          </div>
+        </div>
+
+        <div class="section-title-row" style="margin-top: 16px;">
+          <h3>هشدارهای فعال من</h3>
+        </div>
+        <div id="alerts-list" class="alerts-list"></div>
+
+        <div class="section-title-row" style="margin-top: 20px;">
+          <h3>تحلیل اندیکاتورها</h3>
+        </div>
+        <div id="indicators-box" class="indicators-box card"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="tab-markets">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">مارکت‌ها</span>
+      </button>
+      <button class="nav-item" data-tab="tab-trade">
+        <span class="nav-icon">⚡</span>
+        <span class="nav-label">معامله</span>
+      </button>
+      <button class="nav-item" data-tab="tab-portfolio">
+        <span class="nav-icon">💼</span>
+        <span class="nav-label">پورتفولیو</span>
+      </button>
+      <button class="nav-item" data-tab="tab-signals">
+        <span class="nav-icon">🔔</span>
+        <span class="nav-label">سیگنال/هشدار</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
